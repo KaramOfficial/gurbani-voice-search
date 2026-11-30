@@ -6,8 +6,10 @@
  *      (Matcher.candidates only touches those), find which shards hold
  *      the top-300 candidate panktis, fetch ONLY those shards, then re-rank.
  *   Shards are cached after first fetch, so later searches get faster.
- * Result cards link to the Reader with ?ang=N&line=L — the Reader lands
- * on that exact pankti as the focus, as a detour: its saved place/focus
+ * Result cards link to the Reader with ?ang=N&line=L (SGGS) or
+ * ?bani=<id>&line=L (Bani hits — corpus includes all 8 Banis since
+ * 2026-11-30, docs/DESIGN.md Amendment) — the Reader lands on that
+ * exact pankti as the focus, as a detour: its saved place/focus
  * and every Sehaj Paath snapshot stay untouched (see the Reader's
  * CONTEXT.md, deep-link detour).
  * Confidence bands (Gemini §1.4 Q5): matcher score IS the normalized score.
@@ -23,8 +25,19 @@
   var lowconfEl = $("lowconf"), noresultsEl = $("noresults"), resultsEl = $("results");
   var moreBtn = $("moreBtn");
 
-  var READER_URL = "https://karamofficial.github.io/gurbani-reader/?ang=";
+  var READER_URL = "https://karamofficial.github.io/gurbani-reader/";
   var FETCH_K = 30; // fetch more than 10 so duplicate grouping has material
+
+  function readerHref(r) {
+    return r.bani
+      ? READER_URL + "?bani=" + encodeURIComponent(r.bani) + "&line=" + r.line
+      : READER_URL + "?ang=" + r.ang + "&line=" + r.line;
+  }
+  function locLabel(r) {
+    if (!r.bani) return "Ang " + r.ang;
+    var p = panktis[r.id];
+    return (p && p.pa) || r.bani;
+  }
 
   var vocab = null, manifest = null, matcher = null, trigrams = null;
   var panktis = [];               // sparse, filled as shards load
@@ -104,16 +117,21 @@
 
   // Group duplicates keyed on the EXACT original (unfolded) pankti text
   // (Gemini §1.4 Q4): folding-keyed grouping would collapse distinct lines
-  // that differ only in ਿ/ੁ or nasalization into one card.
+  // that differ only in ਿ/ੁ or nasalization into one card. A group collects
+  // LOCATIONS — angs[] and banis[] separately (Amendment 2026-11-30 A5):
+  // a line standing both in SGGS and in a Bani shows BOTH locations.
   function groupResults(raw) {
     var byKey = {}, order = [];
     raw.forEach(function (r) {
       var p = panktis[r.id];
       var key = p ? p.t : r.text;
-      if (!byKey[key]) { byKey[key] = { best: r, angs: [] }; order.push(key); }
+      if (!byKey[key]) { byKey[key] = { best: r, angs: [], banis: [] }; order.push(key); }
       var g = byKey[key];
       if (r.score > g.best.score) g.best = r;
-      if (g.angs.indexOf(r.ang) === -1) g.angs.push(r.ang);
+      if (r.bani) {
+        if (!g.banis.some(function (x) { return x.id === r.bani; }))
+          g.banis.push({ id: r.bani, pa: (p && p.pa) || r.bani, line: r.line });
+      } else if (g.angs.indexOf(r.ang) === -1) g.angs.push(r.ang);
     });
     return order.map(function (k) {
       var g = byKey[k];
@@ -163,20 +181,24 @@
       var r = g.best;
       var a = document.createElement("a");
       a.className = "card";
-      a.href = READER_URL + r.ang + "&line=" + r.line;
+      a.href = readerHref(r);
       a.target = "_blank"; a.rel = "noopener";
-      a.setAttribute("aria-label", "Ang " + r.ang + ", " + confWord(r.score) + ": " + r.text);
+      a.setAttribute("aria-label", locLabel(r) + ", " + confWord(r.score) + ": " + r.text);
       var p = document.createElement("div");
       p.className = "pankti";
       p.appendChild(renderPankti(r.text));
       a.appendChild(p);
       var meta = document.createElement("div"); meta.className = "meta";
       var ang = document.createElement("span"); ang.className = "ang";
-      ang.textContent = "Ang " + r.ang;
+      ang.textContent = locLabel(r);
       meta.appendChild(ang);
-      if (g.angs.length > 1) {
+      // every OTHER location of this same line, named — never collapsed
+      var others = [];
+      g.angs.forEach(function (x) { if (r.bani || x !== r.ang) others.push("Ang " + x); });
+      g.banis.forEach(function (x) { if (!r.bani || x.id !== r.bani) others.push(x.pa); });
+      if (others.length) {
         var note = document.createElement("span"); note.className = "angs-note";
-        note.textContent = "also on Ang " + g.angs.filter(function (x) { return x !== r.ang; }).join(", ");
+        note.textContent = "also in " + others.join(", ");
         meta.appendChild(note);
       }
       var d = document.createElement("span"); d.className = "dots";
@@ -327,7 +349,7 @@
       buildShardRanges();
       matcher = new window.PanktiMatcher.Matcher(vocab, panktis, trigrams);
       setLoading(false);
-      setStatus("Ready — " + manifest.panktis.toLocaleString("en-US") + " panktis across " + manifest.angs + " Angs.");
+      setStatus("Ready — " + (manifest.total || manifest.panktis).toLocaleString("en-US") + " panktis across " + manifest.angs + " Angs + " + (manifest.banis ? manifest.banis.length : 8) + " Banis.");
       searchBtn.disabled = false;
       setupMic();
       var q = new URLSearchParams(location.search).get("q");

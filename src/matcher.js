@@ -45,8 +45,12 @@
  *
  * Index data (from build_index.py):
  *   vocab: { reciteFoldedWord: [idf, [panktiId, ...]], ... }
- *   panktis: [{id, a (ang), l (line idx), t (text), f (base-folded words),
- *              r (recite-folded words), s, e}]
+ *   panktis: [{id, a (ang, or null for Bani rows), b (bani id, Bani rows
+ *              only), pa/en (Bani names, Bani rows only), l (line idx),
+ *              t (text), f (base-folded words), r (recite-folded words),
+ *              s, e}] — SGGS ids 0..60609, Bani ids appended after
+ *              (docs/DESIGN.md, Amendment 2026-11-30). search() results
+ *              carry {ang, bani} — exactly one of the two is set.
  *   trigrams: { trigram: [panktiId, ...], ... } (optional, df-capped)
  */
 (function (global) {
@@ -484,14 +488,16 @@
         bonus += 0.01 * (exact / heardPre.length);
       }
       return {
-        id: p.id, ang: p.a, line: p.l, text: p.t,
+        id: p.id, ang: p.a, bani: p.b || null, line: p.l, text: p.t,
         start: p.s, end: p.e,
         score: Math.round(Math.min(1, alpha * ovl + (1 - alpha) * align + bonus) * 1000) / 1000,
         _align: align, _cov: cov, _ovl: ovl
       };
     }).filter(Boolean);
     results.sort(function (a, b) {
-      return b.score - a.score || b._ovl - a._ovl || b._cov - a._cov || a.ang - b.ang;
+      // Bani hits carry ang:null — sort them after every Ang, never NaN
+      var aa = a.ang == null ? 1e9 : a.ang, ba = b.ang == null ? 1e9 : b.ang;
+      return b.score - a.score || b._ovl - a._ovl || b._cov - a._cov || aa - ba;
     });
     return results.slice(0, k).map(function (r) {
       delete r._align; delete r._cov; delete r._ovl; return r;

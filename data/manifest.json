@@ -1,23 +1,84 @@
 {
- "source": "gurbani-timestamper/app_data/ang*.json (Gursevak vishraam text, CTC-aligned)",
+ "source": "gurbani-timestamper/app_data/ang*.json (Gursevak vishraam text, CTC-aligned) + gurbani-checker-repo/data/<bani> (the Reader's Bani files)",
  "angs": 1430,
- "panktis": 60610,
- "words": 396404,
- "vocab_words": 25643,
- "trigrams": 34152,
+ "panktis": 64364,
+ "total": 64364,
+ "sggs_panktis": 60610,
+ "bani_panktis": 3754,
+ "banis": [
+  {
+   "id": "japji",
+   "pa": "ਜਪੁਜੀ ਸਾਹਿਬ",
+   "en": "Japji Sahib",
+   "panktis": 385,
+   "file": "shard-banis.json"
+  },
+  {
+   "id": "jaap",
+   "pa": "ਜਾਪੁ ਸਾਹਿਬ",
+   "en": "Jaap Sahib",
+   "panktis": 443,
+   "file": "shard-banis.json"
+  },
+  {
+   "id": "tav",
+   "pa": "ਤ੍ਵਪ੍ਰਸਾਦਿ ਸ੍ਵਯੇ",
+   "en": "Tav Prasad Savaiye",
+   "panktis": 43,
+   "file": "shard-banis.json"
+  },
+  {
+   "id": "chaupai",
+   "pa": "ਚੌਪਈ ਸਾਹਿਬ",
+   "en": "Chaupai Sahib",
+   "panktis": 130,
+   "file": "shard-banis.json"
+  },
+  {
+   "id": "anand",
+   "pa": "ਅਨੰਦੁ ਸਾਹਿਬ",
+   "en": "Anand Sahib",
+   "panktis": 210,
+   "file": "shard-banis.json"
+  },
+  {
+   "id": "rehraas",
+   "pa": "ਰਹਰਾਸਿ ਸਾਹਿਬ",
+   "en": "Rehraas Sahib",
+   "panktis": 436,
+   "file": "shard-banis.json"
+  },
+  {
+   "id": "sohila",
+   "pa": "ਕੀਰਤਨ ਸੋਹਿਲਾ",
+   "en": "Kirtan Sohila",
+   "panktis": 80,
+   "file": "shard-banis.json"
+  },
+  {
+   "id": "sukhmani",
+   "pa": "ਸੁਖਮਨੀ ਸਾਹਿਬ",
+   "en": "Sukhmani Sahib",
+   "panktis": 2027,
+   "file": "shard-banis.json"
+  }
+ ],
+ "words": 417218,
+ "vocab_words": 26395,
+ "trigrams": 34397,
  "trigram_df_cap": 400,
- "total_raw_bytes": 28924305,
- "total_gz_bytes": 7343535,
+ "total_raw_bytes": 30654981,
+ "total_gz_bytes": 7700851,
  "files": [
   {
    "file": "vocab.json",
-   "raw": 2984553,
-   "gz": 1173278
+   "raw": 3127263,
+   "gz": 1234045
   },
   {
    "file": "trigrams.json",
-   "raw": 5277028,
-   "gz": 2301127
+   "raw": 5445430,
+   "gz": 2383638
   },
   {
    "file": "shard-0001-0100.json",
@@ -93,6 +154,11 @@
    "file": "shard-1401-1430.json",
    "raw": 424750,
    "gz": 80320
+  },
+  {
+   "file": "shard-banis.json",
+   "raw": 1419564,
+   "gz": 214038
   }
  ],
  "shards": [
@@ -215,6 +281,13 @@
    "ang_from": 1401,
    "ang_to": 1430,
    "panktis": 1069
+  },
+  {
+   "file": "shard-banis.json",
+   "raw": 1419564,
+   "gz": 214038,
+   "kind": "banis",
+   "panktis": 3754
   }
  ]
 }

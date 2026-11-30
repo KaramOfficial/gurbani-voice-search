@@ -399,3 +399,123 @@ until that Reader change ships and is verified.
 5. Device testing with real `pa-IN` transcripts; tune sim threshold, gap
    penalties, candidate cap from real errors, not synthetic ones.
 6. Repo creation + GitHub Pages deploy (explicitly out of scope here).
+
+---
+
+## Amendment 2026-11-30 — Corpus extension: all 8 Banis join the search
+
+Owner complaint (2026-11-30): *"Add all banis to pankti search and the
+search in reader as well, no way to have Jaap Sahib in search results
+right now. Fix in design."* Root cause: the index corpus was SGGS Angs
+only (§0 hard constraint "Corpus: all 1,430 Angs"), so any Bani not
+inside SGGS — above all ਜਾਪੁ ਸਾਹਿਬ (Dasam Baani) — could never appear.
+This amendment supersedes that corpus line. Everything else in this
+design (folding, candidate generation, resilience scoring, confidence
+bands, the no-vishraam-dependence constraint) is unchanged: **one
+index, one matcher, no scoring changes.**
+
+### A1. Corpus
+
+SGGS 1,430 Angs (60,610 panktis, ids 0–60609, unchanged) **plus all 8
+Banis** the Reader plays, read by `src/build_index.py` from the exact
+files the Reader plays from:
+`~/workspace/gurbani-checker-repo/data/<folder>/<file>.json`, with the
+Reader's own BANIS mapping (id / folder / file / pa / en):
+
+| id | pa (source-exact) | en | lines |
+|---|---|---|---|
+| japji | ਜਪੁਜੀ ਸਾਹਿਬ | Japji Sahib | 385 |
+| jaap | ਜਾਪੁ ਸਾਹਿਬ | Jaap Sahib | 443 |
+| tav | ਤ੍ਵਪ੍ਰਸਾਦਿ ਸ੍ਵਯੇ | Tav Prasad Savaiye | 43 |
+| chaupai | ਚੌਪਈ ਸਾਹਿਬ | Chaupai Sahib | 130 |
+| anand | ਅਨੰਦੁ ਸਾਹਿਬ | Anand Sahib | 210 |
+| rehraas | ਰਹਰਾਸਿ ਸਾਹਿਬ | Rehraas Sahib | 436 |
+| sohila | ਕੀਰਤਨ ਸੋਹਿਲਾ | Kirtan Sohila | 80 |
+| sukhmani | ਸੁਖਮਨੀ ਸਾਹਿਬ | Sukhmani Sahib | 2,027 |
+
+Bani line order = the Reader's flattened order (`normalize()` in the
+Reader): `head_lines[]` first when present, then `sections[].lines[]`,
+then `paudis[].lines[]`. Only Anand Sahib uses the exceptional shape
+(`head_lines[2]` + `paudis[].lines[]`, no `sections`) — flattened
+head-first, then paudis in order. Bani total = **3,754 lines**; combined
+corpus = **64,364 panktis**.
+
+### A2. Row format (backward-compatible extension)
+
+SGGS rows are byte-for-byte the old format (`a`=Ang, `l`, `t`, `f`,
+`r`, `s`, `e`). A Bani row is:
+
+| field | meaning |
+|---|---|
+| `a` | `null` |
+| `b` | Bani id (e.g. `"jaap"`) |
+| `pa`, `en` | source-exact Bani names, carried on the row |
+| `l` | flattened line index within the Bani (0-based, source order) |
+| `t`, `f`, `r` | as SGGS rows |
+| `s`, `e` | start/end seconds in that Bani's own audio |
+
+### A3. IDs, shards, manifest
+
+- Bani panktis are appended **after** the existing SGGS ids, starting
+  at **60610**, in the BANIS order above. No existing SGGS id moves.
+- Ang shards regenerate identical in content and ids. **One new shard
+  file, `shard-banis.json`**, holds all Bani rows; it is the last entry
+  of `manifest.shards`, so the cumulative id-range derivation both
+  apps already use covers Bani ids with no new mechanism.
+- `vocab.json` + `trigrams.json` are rebuilt over the **combined**
+  corpus (IDF over the new N = 64,364).
+- Manifest gains: `banis` (per-Bani `{id, pa, en, panktis, file}`),
+  `bani_panktis` (3,754), `sggs_panktis` (60,610), and a top-level
+  **`total` = sum of ALL shard panktis** (the Reader's manifest
+  validation requires this equality when `total` is present).
+  `panktis` now states the combined total.
+
+### A4. Matcher results
+
+`search()` results carry the location through:
+`{id, ang, bani, line, text, score, start, end}` — `ang` is the Ang
+number or `null`, `bani` is the Bani id or `null`; exactly one of the
+two is set. Sort tie-breaks treat a `null` Ang as after every Ang
+(never NaN). No scoring change.
+
+### A5. Grouping (both apps)
+
+Grouping stays keyed on exact original text, but a group now collects
+**locations**: `angs[]` and `banis[]` (each `{id, line}`), separately.
+A line that exists both in SGGS and in a Bani (e.g. Anand Sahib lines
+that also stand on Ang 917+) shows **both** locations — neither is
+collapsed away. A card's main action opens its best-scoring location;
+the meta line names every location.
+
+### A6. Landing
+
+- Standalone: a Bani card shows the source-exact Bani name (never
+  "Ang") and links to the Reader as `?bani=<id>&line=<l>`.
+- Reader: a new `?bani=&line=` boot path mirrors the `?ang=&line=`
+  detour exactly — detour into that Bani at that line (Bani slot
+  place + head written for the hit line, `pendingRestore`
+  `mode:"bani"`, `loadBani`), saved Paath/Bani places untouched,
+  params stripped after landing. The in-Reader popup's Bani hit does
+  the same in-app (`openBaniHit`, mirroring `openHit`).
+
+### A7. Display copy
+
+Neither app may claim an Angs-only corpus. The standalone status and
+footer and the Reader popup state the true corpus: 1,430 Angs + 8
+Banis, with the combined pankti count taken from the manifest.
+
+### A8. Proof (ship gate)
+
+Existing suites (matcher / stress / gemini / resilience) with no
+regressions, plus new `src/test_banis.js`: ≥2 queries per Bani from
+that Bani's own lines (one clean, one garbled/fragment) returning that
+Bani in the top-1 group; ≥4 Jaap Sahib queries including Dasam-only
+lines with Jaap as the top-1 location; one Anand/SGGS overlap case
+surfacing both locations after grouping (grouping code exercised as
+shipped in both apps).
+Reader-side note (same date): proving the popup Bani landing exposed
+a latent `loadBani` defect in the Reader — its chain-stream maps
+reset after `render()`, so a stale append offset could silently
+cancel a Bani landing. Fixed in the Reader by resetting the maps
+before `render()`; see the Reader's CONTEXT.md §9 note of the same
+date. The `loadAng` twin reset is recorded there as a known note.
