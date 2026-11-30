@@ -1,5 +1,5 @@
 /* Bani corpus test (Amendment 2026-11-30, docs/DESIGN.md A8).
- * For EACH of the 8 Banis: >=2 queries taken from that Bani's own lines
+ * For EACH of the 9 Banis: >=2 queries taken from that Bani's own lines
  * (one clean, one garbled/fragment) must return that Bani inside the
  * top-1 GROUP (grouping keyed on exact text collects locations — a
  * Bani line that also stands in SGGS shares its group with the Ang
@@ -28,15 +28,15 @@ function check(label, ok, detail) {
 // ---- corpus shape -------------------------------------------------------
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "manifest.json"), "utf8"));
 const baniRows = panktis.filter(p => p && p.b);
-check("corpus total = 64,364", panktis.length === 64364, `got ${panktis.length}`);
-check("bani rows = 3,754", baniRows.length === 3754, `got ${baniRows.length}`);
+check("corpus total = 65,098", panktis.length === 65098, `got ${panktis.length}`);
+check("bani rows = 4,488", baniRows.length === 4488, `got ${baniRows.length}`);
 check("first bani id = 60610 (SGGS ids unmoved)",
   baniRows.length && Math.min(...baniRows.map(r => r.id)) === 60610 &&
   panktis[60609] && panktis[60609].a != null && panktis[0] && panktis[0].a === 1);
 check("manifest.total = sum of shard panktis",
   manifest.total === manifest.shards.reduce((s, x) => s + x.panktis, 0),
   `total=${manifest.total}`);
-check("manifest lists 8 banis", Array.isArray(manifest.banis) && manifest.banis.length === 8);
+check("manifest lists 9 banis", Array.isArray(manifest.banis) && manifest.banis.length === 9);
 
 // ---- grouping, as shipped in both apps ----------------------------------
 function extractGrouper(file, endMarker) {
@@ -64,7 +64,7 @@ function garbledQuery(p) {
   g[Math.floor(g.length / 2)] = garble(g[Math.floor(g.length / 2)]);
   return g.join(" ");
 }
-const BANIS = ["japji", "jaap", "tav", "chaupai", "anand", "rehraas", "sohila", "sukhmani"];
+const BANIS = ["japji", "jaap", "tav", "chaupai", "anand", "rehraas", "sohila", "sukhmani", "asa"];
 for (const id of BANIS) {
   const rows = panktis.filter(p => p && p.b === id && p.f.length >= 6);
   const pickClean = rows[Math.floor(rows.length * 0.25)];
@@ -80,7 +80,9 @@ for (const id of BANIS) {
 }
 
 // ---- Jaap Sahib: Dasam-only lines, Jaap as top-1 location ----------------
-const sggsTexts = new Set(panktis.filter(p => p && p.a != null).map(p => p.t));
+// SGGS rows are identified by the ABSENCE of a bani id — since the
+// 2026-11-30 metadata enrichment, Bani rows may also carry an Ang (a).
+const sggsTexts = new Set(panktis.filter(p => p && !p.b).map(p => p.t));
 const jaapOnly = panktis.filter(p => p && p.b === "jaap" && p.f.length >= 6 && !sggsTexts.has(p.t));
 check("jaap has >=4 Dasam-only eligible lines", jaapOnly.length >= 4, `got ${jaapOnly.length}`);
 for (let i = 0; i < 4; i++) {

@@ -7,7 +7,7 @@
  *      the top-300 candidate panktis, fetch ONLY those shards, then re-rank.
  *   Shards are cached after first fetch, so later searches get faster.
  * Result cards link to the Reader with ?ang=N&line=L (SGGS) or
- * ?bani=<id>&line=L (Bani hits — corpus includes all 8 Banis since
+ * ?bani=<id>&line=L (Bani hits — corpus includes all 9 Banis since
  * 2026-11-30, docs/DESIGN.md Amendment) — the Reader lands on that
  * exact pankti as the focus, as a detour: its saved place/focus
  * and every Sehaj Paath snapshot stay untouched (see the Reader's
@@ -33,10 +33,41 @@
       ? READER_URL + "?bani=" + encodeURIComponent(r.bani) + "&line=" + r.line
       : READER_URL + "?ang=" + r.ang + "&line=" + r.line;
   }
+
+  // Bani id -> source-exact pa name (from the manifest; Tav Prasad
+  // Savaiye and Kirtan Sohila carry NO "Sahib" — never add it).
+  var BANI_PA = {};
+  function paOf(id) { return BANI_PA[id] || id; }
+  function baniNames(ids, exclude) {
+    var out = [];
+    (ids || []).forEach(function (id) {
+      if (id !== exclude && out.indexOf(paOf(id)) === -1) out.push(paOf(id));
+    });
+    return out;
+  }
+
+  // Primary location label for a result, with the metadata enrichment:
+  // source book + Ang / Dasam page, then EVERY Bani this line belongs
+  // to — e.g. "Sri Guru Granth Sahib Ji · Ang 917 · Anand Sahib,
+  // Rehraas Sahib" or "Sri Dasam Granth Sahib Ji · Page 1386 ·
+  // Chaupai Sahib, Rehraas Sahib".
   function locLabel(r) {
-    if (!r.bani) return "Ang " + r.ang;
     var p = panktis[r.id];
-    return (p && p.pa) || r.bani;
+    var bn = (p && p.bn) || r.bn || [];
+    var isDasam = (p && p.src === "D") || r.src === "D";
+    var dp = (p && p.dp) || r.dp;
+    var src;
+    if (isDasam) {
+      src = "Sri Dasam Granth Sahib Ji" + (dp ? " · Page " + dp : "");
+    } else if (r.bani) {
+      src = p && p.a != null ? "Sri Guru Granth Sahib Ji · Ang " + p.a : null;
+    } else {
+      src = "Sri Guru Granth Sahib Ji · Ang " + r.ang;
+    }
+    var names = baniNames(bn, r.bani);
+    if (r.bani) names.unshift((p && p.pa) || paOf(r.bani));
+    if (!src) return names.join(", ");   // Bani line with no known Ang
+    return names.length ? src + " · " + names.join(", ") : src;
   }
 
   var vocab = null, manifest = null, matcher = null, trigrams = null;
@@ -128,14 +159,30 @@
       if (!byKey[key]) { byKey[key] = { best: r, angs: [], banis: [] }; order.push(key); }
       var g = byKey[key];
       if (r.score > g.best.score) g.best = r;
+      var bn = (p && p.bn) || r.bn || [];
       if (r.bani) {
-        if (!g.banis.some(function (x) { return x.id === r.bani; }))
-          g.banis.push({ id: r.bani, pa: (p && p.pa) || r.bani, line: r.line });
-      } else if (g.angs.indexOf(r.ang) === -1) g.angs.push(r.ang);
+        var ex = null;
+        g.banis.forEach(function (x) { if (x.id === r.bani) ex = x; });
+        if (!ex) {
+          g.banis.push({ id: r.bani, pa: (p && p.pa) || r.bani, line: r.line,
+                         a: p && p.a != null ? p.a : null,
+                         src: (p && p.src) || r.src || null,
+                         dp: (p && p.dp) || r.dp || null, bn: bn.slice() });
+        } else {
+          bn.forEach(function (id) { if (ex.bn.indexOf(id) === -1) ex.bn.push(id); });
+          if (ex.a == null && p && p.a != null) ex.a = p.a;
+          if (!ex.dp && ((p && p.dp) || r.dp)) ex.dp = (p && p.dp) || r.dp;
+        }
+      } else {
+        var ea = null;
+        g.angs.forEach(function (x) { if (x.ang === r.ang) ea = x; });
+        if (!ea) g.angs.push({ ang: r.ang, bn: bn.slice() });
+        else bn.forEach(function (id) { if (ea.bn.indexOf(id) === -1) ea.bn.push(id); });
+      }
     });
     return order.map(function (k) {
       var g = byKey[k];
-      g.angs.sort(function (a, b) { return a - b; });
+      g.angs.sort(function (a, b) { return a.ang - b.ang; });
       return g;
     }).sort(function (a, b) { return b.best.score - a.best.score; }).slice(0, 10);
   }
@@ -194,8 +241,20 @@
       meta.appendChild(ang);
       // every OTHER location of this same line, named — never collapsed
       var others = [];
-      g.angs.forEach(function (x) { if (r.bani || x !== r.ang) others.push("Ang " + x); });
-      g.banis.forEach(function (x) { if (!r.bani || x.id !== r.bani) others.push(x.pa); });
+      g.angs.forEach(function (x) {
+        if (!r.bani && x.ang === r.ang) return;
+        var names = baniNames(x.bn, null);
+        others.push("Ang " + x.ang + (names.length ? " · " + names.join(", ") : ""));
+      });
+      g.banis.forEach(function (x) {
+        if (r.bani && x.id === r.bani) return;
+        var bits = [];
+        if (x.src === "D") bits.push("Sri Dasam Granth Sahib Ji" + (x.dp ? " · Page " + x.dp : ""));
+        else if (x.a != null) bits.push("Ang " + x.a);
+        var names = baniNames(x.bn, x.id);
+        if (names.length) bits.push(names.join(", "));
+        others.push(x.pa + (bits.length ? " (" + bits.join(" · ") + ")" : ""));
+      });
       if (others.length) {
         var note = document.createElement("span"); note.className = "angs-note";
         note.textContent = "also in " + others.join(", ");
@@ -346,10 +405,11 @@
   ])
     .then(function (res) {
       manifest = res[0]; vocab = res[1]; trigrams = res[2];
+      (manifest.banis || []).forEach(function (b) { BANI_PA[b.id] = b.pa; });
       buildShardRanges();
       matcher = new window.PanktiMatcher.Matcher(vocab, panktis, trigrams);
       setLoading(false);
-      setStatus("Ready — " + (manifest.total || manifest.panktis).toLocaleString("en-US") + " panktis across " + manifest.angs + " Angs + " + (manifest.banis ? manifest.banis.length : 8) + " Banis.");
+      setStatus("Ready — " + (manifest.total || manifest.panktis).toLocaleString("en-US") + " panktis across " + manifest.angs + " Angs + " + (manifest.banis ? manifest.banis.length : 9) + " Banis.");
       searchBtn.disabled = false;
       setupMic();
       var q = new URLSearchParams(location.search).get("q");

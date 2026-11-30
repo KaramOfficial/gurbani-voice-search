@@ -27,7 +27,9 @@ const SRC = path.join(process.env.HOME, "workspace/gurbani-timestamper/app_data"
 let ccWords = 0, ccBad = 0;
 for (const ang of [1, 2, 555, 1430]) {
   const data = JSON.parse(fs.readFileSync(path.join(SRC, `ang${ang}.json`), "utf8"));
-  const rows = matcher.panktis.filter(p => p && p.a === ang);
+  // SGGS rows only: since the 2026-11-30 metadata enrichment, Bani rows
+  // may also carry an Ang in p.a — they are identified by p.b.
+  const rows = matcher.panktis.filter(p => p && p.a === ang && !p.b);
   const expect = [];
   data.lines.forEach((line, li) => {
     const f = [], r = [];

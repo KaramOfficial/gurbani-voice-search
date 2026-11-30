@@ -45,12 +45,17 @@
  *
  * Index data (from build_index.py):
  *   vocab: { reciteFoldedWord: [idf, [panktiId, ...]], ... }
- *   panktis: [{id, a (ang, or null for Bani rows), b (bani id, Bani rows
- *              only), pa/en (Bani names, Bani rows only), l (line idx),
- *              t (text), f (base-folded words), r (recite-folded words),
- *              s, e}] — SGGS ids 0..60609, Bani ids appended after
+ *   panktis: [{id, a (ang; on Bani rows, the SGGS Ang the line maps
+ *              to, or null), b (bani id, Bani rows only), pa/en (Bani
+ *              names, Bani rows only), l (line idx), t (text),
+ *              f (base-folded words), r (recite-folded words), s, e,
+ *              bn (Bani ids this line belongs to, when any), src ("D"
+ *              on Dasam Granth rows), dp (Dasam page, when aligned)}]
+ *              — SGGS ids 0..60609, Bani ids appended after
  *              (docs/DESIGN.md, Amendment 2026-11-30). search() results
- *              carry {ang, bani} — exactly one of the two is set.
+ *              carry {ang, bani} plus {bn, src, dp} metadata: for a
+ *              Bani hit bani is the link location and ang its SGGS Ang
+ *              when it has one.
  *   trigrams: { trigram: [panktiId, ...], ... } (optional, df-capped)
  */
 (function (global) {
@@ -489,6 +494,11 @@
       }
       return {
         id: p.id, ang: p.a, bani: p.b || null, line: p.l, text: p.t,
+        // metadata enrichment (2026-11-30): bn = other/all Bani ids for
+        // this line, src = "D" for Dasam Granth rows, dp = Dasam page.
+        // For Bani rows, ang (p.a) is the line's SGGS Ang when it maps
+        // to one; bani stays the primary location for linking.
+        bn: p.bn || null, src: p.src || null, dp: p.dp || null,
         start: p.s, end: p.e,
         score: Math.round(Math.min(1, alpha * ovl + (1 - alpha) * align + bonus) * 1000) / 1000,
         _align: align, _cov: cov, _ovl: ovl

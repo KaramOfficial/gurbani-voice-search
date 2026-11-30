@@ -1,10 +1,100 @@
 {
  "source": "gurbani-timestamper/app_data/ang*.json (Gursevak vishraam text, CTC-aligned) + gurbani-checker-repo/data/<bani> (the Reader's Bani files)",
+ "meta": {
+  "sggs_rows_with_bn": 3604,
+  "sggs_rows_with_2_banis": 45,
+  "bani_rows_with_ang": 3663,
+  "rows_src_dasam": 823,
+  "rows_with_dp": 741,
+  "cross_chaupai_rehraas_pairs": 131,
+  "tav_variant": {
+   "sraavag": 43,
+   "deenan": 3,
+   "winner": "sraavag"
+  },
+  "per_bani": {
+   "japji": {
+    "lines": 385,
+    "mapped_sggs": 385,
+    "ang_only": 0,
+    "dp": 0,
+    "dp_range": null
+   },
+   "jaap": {
+    "lines": 443,
+    "mapped_sggs": 0,
+    "ang_only": 0,
+    "dp": 443,
+    "dp_range": [
+     1,
+     10
+    ]
+   },
+   "tav": {
+    "lines": 43,
+    "mapped_sggs": 0,
+    "ang_only": 0,
+    "dp": 43,
+    "dp_range": [
+     11,
+     13
+    ]
+   },
+   "chaupai": {
+    "lines": 130,
+    "mapped_sggs": 0,
+    "ang_only": 0,
+    "dp": 122,
+    "dp_range": [
+     1386,
+     1388
+    ]
+   },
+   "anand": {
+    "lines": 210,
+    "mapped_sggs": 210,
+    "ang_only": 0,
+    "dp": 0,
+    "dp_range": null
+   },
+   "rehraas": {
+    "lines": 436,
+    "mapped_sggs": 221,
+    "ang_only": 6,
+    "dp": 133,
+    "dp_range": [
+     1386,
+     1388
+    ]
+   },
+   "sohila": {
+    "lines": 80,
+    "mapped_sggs": 76,
+    "ang_only": 4,
+    "dp": 0,
+    "dp_range": null
+   },
+   "sukhmani": {
+    "lines": 2027,
+    "mapped_sggs": 2027,
+    "ang_only": 0,
+    "dp": 0,
+    "dp_range": null
+   },
+   "asa": {
+    "lines": 734,
+    "mapped_sggs": 733,
+    "ang_only": 0,
+    "dp": 0,
+    "dp_range": null
+   }
+  }
+ },
  "angs": 1430,
- "panktis": 64364,
- "total": 64364,
+ "panktis": 65098,
+ "total": 65098,
  "sggs_panktis": 60610,
- "bani_panktis": 3754,
+ "bani_panktis": 4488,
  "banis": [
   {
    "id": "japji",
@@ -61,29 +151,36 @@
    "en": "Sukhmani Sahib",
    "panktis": 2027,
    "file": "shard-banis.json"
+  },
+  {
+   "id": "asa",
+   "pa": "ਆਸਾ ਦੀ ਵਾਰ",
+   "en": "Asa Di Vaar",
+   "panktis": 734,
+   "file": "shard-banis.json"
   }
  ],
- "words": 417218,
- "vocab_words": 26395,
- "trigrams": 34397,
+ "words": 421791,
+ "vocab_words": 26397,
+ "trigrams": 34395,
  "trigram_df_cap": 400,
- "total_raw_bytes": 30654981,
- "total_gz_bytes": 7700851,
+ "total_raw_bytes": 31079709,
+ "total_gz_bytes": 7777045,
  "files": [
   {
    "file": "vocab.json",
-   "raw": 3127263,
-   "gz": 1234045
+   "raw": 3153462,
+   "gz": 1246604
   },
   {
    "file": "trigrams.json",
-   "raw": 5445430,
-   "gz": 2383638
+   "raw": 5483568,
+   "gz": 2401584
   },
   {
    "file": "shard-0001-0100.json",
-   "raw": 1440399,
-   "gz": 266101
+   "raw": 1449485,
+   "gz": 266555
   },
   {
    "file": "shard-0101-0200.json",
@@ -92,28 +189,28 @@
   },
   {
    "file": "shard-0201-0300.json",
-   "raw": 1530849,
-   "gz": 285554
+   "raw": 1567367,
+   "gz": 287135
   },
   {
    "file": "shard-0301-0400.json",
-   "raw": 1474845,
-   "gz": 283669
+   "raw": 1474862,
+   "gz": 283694
   },
   {
    "file": "shard-0401-0500.json",
-   "raw": 1444790,
-   "gz": 270926
+   "raw": 1454429,
+   "gz": 271540
   },
   {
    "file": "shard-0501-0600.json",
-   "raw": 1419432,
-   "gz": 256177
+   "raw": 1419668,
+   "gz": 256260
   },
   {
    "file": "shard-0601-0700.json",
-   "raw": 1415331,
-   "gz": 261874
+   "raw": 1415491,
+   "gz": 261918
   },
   {
    "file": "shard-0701-0800.json",
@@ -122,13 +219,13 @@
   },
   {
    "file": "shard-0801-0900.json",
-   "raw": 1436420,
-   "gz": 272934
+   "raw": 1436516,
+   "gz": 272971
   },
   {
    "file": "shard-0901-1000.json",
-   "raw": 1446150,
-   "gz": 272482
+   "raw": 1449776,
+   "gz": 272773
   },
   {
    "file": "shard-1001-1100.json",
@@ -152,20 +249,20 @@
   },
   {
    "file": "shard-1401-1430.json",
-   "raw": 424750,
-   "gz": 80320
+   "raw": 424920,
+   "gz": 80364
   },
   {
    "file": "shard-banis.json",
-   "raw": 1419564,
-   "gz": 214038
+   "raw": 1720407,
+   "gz": 256554
   }
  ],
  "shards": [
   {
    "file": "shard-0001-0100.json",
-   "raw": 1440399,
-   "gz": 266101,
+   "raw": 1449485,
+   "gz": 266555,
    "ang_from": 1,
    "ang_to": 100,
    "panktis": 4034
@@ -180,40 +277,40 @@
   },
   {
    "file": "shard-0201-0300.json",
-   "raw": 1530849,
-   "gz": 285554,
+   "raw": 1567367,
+   "gz": 287135,
    "ang_from": 201,
    "ang_to": 300,
    "panktis": 5136
   },
   {
    "file": "shard-0301-0400.json",
-   "raw": 1474845,
-   "gz": 283669,
+   "raw": 1474862,
+   "gz": 283694,
    "ang_from": 301,
    "ang_to": 400,
    "panktis": 4616
   },
   {
    "file": "shard-0401-0500.json",
-   "raw": 1444790,
-   "gz": 270926,
+   "raw": 1454429,
+   "gz": 271540,
    "ang_from": 401,
    "ang_to": 500,
    "panktis": 4033
   },
   {
    "file": "shard-0501-0600.json",
-   "raw": 1419432,
-   "gz": 256177,
+   "raw": 1419668,
+   "gz": 256260,
    "ang_from": 501,
    "ang_to": 600,
    "panktis": 3759
   },
   {
    "file": "shard-0601-0700.json",
-   "raw": 1415331,
-   "gz": 261874,
+   "raw": 1415491,
+   "gz": 261918,
    "ang_from": 601,
    "ang_to": 700,
    "panktis": 4013
@@ -228,16 +325,16 @@
   },
   {
    "file": "shard-0801-0900.json",
-   "raw": 1436420,
-   "gz": 272934,
+   "raw": 1436516,
+   "gz": 272971,
    "ang_from": 801,
    "ang_to": 900,
    "panktis": 4468
   },
   {
    "file": "shard-0901-1000.json",
-   "raw": 1446150,
-   "gz": 272482,
+   "raw": 1449776,
+   "gz": 272773,
    "ang_from": 901,
    "ang_to": 1000,
    "panktis": 4141
@@ -276,18 +373,18 @@
   },
   {
    "file": "shard-1401-1430.json",
-   "raw": 424750,
-   "gz": 80320,
+   "raw": 424920,
+   "gz": 80364,
    "ang_from": 1401,
    "ang_to": 1430,
    "panktis": 1069
   },
   {
    "file": "shard-banis.json",
-   "raw": 1419564,
-   "gz": 214038,
+   "raw": 1720407,
+   "gz": 256554,
    "kind": "banis",
-   "panktis": 3754
+   "panktis": 4488
   }
  ]
 }
